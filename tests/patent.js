@@ -1,8 +1,20 @@
 const { chromium } = require('playwright');
-import { test } from '@playwright/test' // Import Playwright library
+const readline = require('readline');
+// import { test } from '@playwright/test' // Import Playwright library
+
+// Create CLI interface
+const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+    terminal: true
+});
+
+function ask(question) {
+    return new Promise((resolve) => rl.question(question, resolve));
+}
 
 // Function to handle the browser automation and data extraction
-test('getPatentdateDifference', async ({ }) => {
+(async () => {
 
     // Launch the browser in incognito mode
     const browser = await chromium.launch({ headless: false, args: ['--incognito'] });
@@ -11,7 +23,8 @@ test('getPatentdateDifference', async ({ }) => {
     // Navigate to Pat-INFORMED website
     await page.goto('https://patinformed.wipo.int/');
 
-    const input = 'paracetamol';
+    const input = await ask('Enter patent name:')
+
 
     await page.type('//input[@class="searchField"]', input, { delay: 200 });
 
@@ -53,22 +66,29 @@ test('getPatentdateDifference', async ({ }) => {
 
     // Calculate the difference between the any two dates in days.
 
-    const date = Math.floor((grantDate - filingDate) / (1000 * 60 * 60 * 24));
+    let years = grantDate.getFullYear() - filingDate.getFullYear()
 
-    // let years = filingDate.getFullYear() - grantDate.getFullYear();
+    let mons = grantDate.getMonth() - filingDate.getMonth();
 
-    // let mons = filingDate.getMonth() - grantDate.getMonth();
+    let days = grantDate.getDate() - filingDate.getDate();
 
-    let years = Math.floor(date / 365);
+    if (days < 0) {
+        mons--;
 
-    let months = Math.floor(date / 30);
+        let remainingmons = new Date(grantDate.getFullYear(), grantDate.getMonth(), 0).getDate();
 
-    let days = date % 30;
+        days += remainingmons;
+    }
 
-    console.log(`Difference between filing date and grand date is ${years} years and ${months} months and ${days} days`)
+    if (mons < 0) {
+        years--;
+        mons += 12;
+    }
+
+    console.log(`Difference between filing date and grand date is ${years} years and ${mons} months and ${days} days`)
 
     await page.close()
 
-})
+})()
 
 
